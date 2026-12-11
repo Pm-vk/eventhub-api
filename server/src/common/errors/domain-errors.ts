@@ -45,4 +45,10 @@ export class RateLimitError extends DomainError {
   }
 }
 
+export class ServiceUnavailableError extends DomainError {
+  constructor(message: string) {
+    super('SERVICE_UNAVAILABLE', 503, message);
+  }
+}
+
 export { DomainError };

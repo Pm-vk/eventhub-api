@@ -5,6 +5,7 @@ import { systemClock, type Clock } from './common/clock/clock.js';
 import type { AppConfig } from './common/config/env.js';
 import { NotFoundError } from './common/errors/domain-errors.js';
 import { errorHandler } from './common/errors/error-handler.js';
+import { databaseReadiness } from './common/health/readiness.js';
 import { authenticate } from './common/middleware/auth-middleware.js';
 import { createRateLimits } from './common/middleware/rate-limits.js';
 import { requestLogger } from './common/middleware/request-logger.js';
@@ -35,6 +36,8 @@ export function createApp(
   app.get('/health', (_request, response) => {
     response.status(200).json({ status: 'ok' });
   });
+
+  app.get('/health/ready', databaseReadiness(db));
 
   const limits = createRateLimits(config);
   app.use(limits.global);
