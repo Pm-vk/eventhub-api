@@ -4,11 +4,21 @@ import { ConflictError } from '../../common/errors/domain-errors.js';
 export type PublicUser = Pick<User, 'id' | 'email' | 'role'>;
 
 export interface AuthRepository {
+  findByEmail(
+    email: string,
+  ): Promise<(PublicUser & Pick<User, 'passwordHash'>) | null>;
   createUser(email: string, passwordHash: string): Promise<PublicUser>;
 }
 
 export class PrismaAuthRepository implements AuthRepository {
   constructor(private readonly db: PrismaClient) {}
+
+  findByEmail(email: string) {
+    return this.db.user.findUnique({
+      where: { email },
+      select: { id: true, email: true, role: true, passwordHash: true },
+    });
+  }
 
   async createUser(email: string, passwordHash: string): Promise<PublicUser> {
     try {

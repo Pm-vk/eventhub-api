@@ -7,14 +7,14 @@ import { PrismaAuthRepository } from './modules/auth/auth-repository.js';
 import { authRoutes } from './modules/auth/auth-routes.js';
 import { AuthService } from './modules/auth/auth-service.js';
 
-export function createApp(_config: AppConfig, db: PrismaClient) {
+export function createApp(config: AppConfig, db: PrismaClient) {
   const app = express();
 
   app.get('/health', (_request, response) => {
     response.status(200).json({ status: 'ok' });
   });
 
-  const auth = new AuthService(new PrismaAuthRepository(db));
+  const auth = new AuthService(new PrismaAuthRepository(db), config);
   app.use('/api/auth', express.json(), authRoutes(auth));
   app.use((_request, _response, next) => next(new NotFoundError()));
   app.use(errorHandler);
