@@ -5,3 +5,4 @@ node_modules/
 !server/.env.test.example
 dist/
 coverage/
+/.event-stage-patches/
