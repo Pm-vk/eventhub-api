@@ -44,20 +44,16 @@ export function createApp(
   app.post(['/api/auth/login', '/api/auth/register'], limits.auth);
 
   const auth = new AuthService(new PrismaAuthRepository(db), config);
-  app.use('/api/auth', express.json(), authRoutes(auth));
+  app.use('/api/auth', authRoutes(auth));
   const events = new EventService(new PrismaEventRepository(db), clock);
   const bookings = new BookingService(new PrismaBookingRepository(db), clock);
+  const authenticated = authenticate(config.JWT_SECRET);
   app.use(
     '/api/events',
-    authenticate(config.JWT_SECRET),
-    eventRoutes(events),
-    eventBookingRoutes(bookings),
+    eventRoutes(events, authenticated),
+    eventBookingRoutes(bookings, authenticated),
   );
-  app.use(
-    '/api/bookings',
-    authenticate(config.JWT_SECRET),
-    bookingRoutes(bookings),
-  );
+  app.use('/api/bookings', bookingRoutes(bookings, authenticated));
   app.use((_request, _response, next) => next(new NotFoundError()));
   app.use(errorHandler);
   return app;
