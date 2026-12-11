@@ -15,6 +15,15 @@ jobs:
 
     env:
       TEST_DATABASE_URL: postgresql://eventhub_test:ci_postgres@127.0.0.1:5432/eventhub_test
+      DATABASE_URL: postgresql://eventhub_test:ci_postgres@127.0.0.1:5432/eventhub_test
+      NODE_ENV: test
+      PORT: '3000'
+      JWT_SECRET: ci-placeholder-signing-key-for-tests-only
+      JWT_EXPIRES_IN: 1h
+      CORS_ORIGINS: https://ci.example.test
+      RATE_LIMIT_WINDOW_MS: '900000'
+      AUTH_RATE_LIMIT_MAX: '10'
+      GLOBAL_RATE_LIMIT_MAX: '300'
 
     services:
       postgres:
