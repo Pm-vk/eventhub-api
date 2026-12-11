@@ -61,7 +61,7 @@ async function insertUser(email: string = `${randomUUID()}@example.test`) {
 
 async function insertEvent(code: string = randomUUID(), seatsAvailable = 1) {
   const { rows } = await db.query<{ id: number }>(
-    `INSERT INTO events (code, name, venue, category, start_time, price_in_cents, seats_available)
+    `INSERT INTO events (code, name, venue, category, starts_at, price_cents, seats_available)
      VALUES ($1, 'Test event', 'Test venue', 'Music', '2030-01-01T12:00:00Z', 2500, $2)
      RETURNING id`,
     [code, seatsAvailable],
@@ -71,7 +71,7 @@ async function insertEvent(code: string = randomUUID(), seatsAvailable = 1) {
 
 async function insertBooking(userId: number, eventId: number, tickets: number) {
   const { rows } = await db.query<{ id: number }>(
-    `INSERT INTO bookings (user_id, event_id, tickets, total_price_in_cents)
+    `INSERT INTO bookings (user_id, event_id, tickets, total_price_cents)
      VALUES ($1, $2, $3, 2500) RETURNING id`,
     [userId, eventId, tickets],
   );

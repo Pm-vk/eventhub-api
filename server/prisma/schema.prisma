@@ -37,11 +37,13 @@ model Event {
   name           String
   venue          String
   category       String
-  startTime      DateTime  @map("start_time") @db.Timestamptz(3)
-  priceInCents   Int       @map("price_in_cents")
+  startTime      DateTime  @map("starts_at") @db.Timestamptz(3)
+  priceInCents   Int       @map("price_cents")
   seatsAvailable Int       @map("seats_available")
   bookings       Booking[]
 
+  @@index([startTime])
+  @@index([category])
   @@map("events")
 }
 
@@ -50,7 +52,7 @@ model Booking {
   userId            Int           @map("user_id")
   eventId           Int           @map("event_id")
   tickets           Int
-  totalPriceInCents Int           @map("total_price_in_cents")
+  totalPriceInCents Int           @map("total_price_cents")
   bookedTime        DateTime      @default(now()) @map("booked_time") @db.Timestamptz(3)
   status            BookingStatus @default(CONFIRMED)
   user              User          @relation(fields: [userId], references: [id], onDelete: Restrict)
