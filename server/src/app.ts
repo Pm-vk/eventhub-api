@@ -9,7 +9,10 @@ import { PrismaAuthRepository } from './modules/auth/auth-repository.js';
 import { authRoutes } from './modules/auth/auth-routes.js';
 import { AuthService } from './modules/auth/auth-service.js';
 import { PrismaBookingRepository } from './modules/bookings/booking-repository.js';
-import { eventBookingRoutes } from './modules/bookings/booking-routes.js';
+import {
+  bookingRoutes,
+  eventBookingRoutes,
+} from './modules/bookings/booking-routes.js';
 import { BookingService } from './modules/bookings/booking-service.js';
 import { PrismaEventRepository } from './modules/events/event-repository.js';
 import { eventRoutes } from './modules/events/event-routes.js';
@@ -35,6 +38,11 @@ export function createApp(
     authenticate(config.JWT_SECRET),
     eventRoutes(events),
     eventBookingRoutes(bookings),
+  );
+  app.use(
+    '/api/bookings',
+    authenticate(config.JWT_SECRET),
+    bookingRoutes(bookings),
   );
   app.use((_request, _response, next) => next(new NotFoundError()));
   app.use(errorHandler);

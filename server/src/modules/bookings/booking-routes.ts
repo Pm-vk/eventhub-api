@@ -1,6 +1,10 @@
 import { json, Router } from 'express';
 import { requireRole } from '../../common/middleware/auth-middleware.js';
-import { addEventSeats, bookEvent } from './booking-controller.js';
+import {
+  addEventSeats,
+  bookEvent,
+  listMyBookings,
+} from './booking-controller.js';
 import type { BookingService } from './booking-service.js';
 
 export function eventBookingRoutes(service: BookingService) {
@@ -13,5 +17,11 @@ export function eventBookingRoutes(service: BookingService) {
     parseBody,
     addEventSeats(service),
   );
+  return router;
+}
+
+export function bookingRoutes(service: BookingService) {
+  const router = Router();
+  router.get('/me', listMyBookings(service));
   return router;
 }

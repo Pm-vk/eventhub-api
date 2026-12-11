@@ -24,11 +24,16 @@ type ReserveSeats = {
   now: Date;
 };
 
+type BookingWithEvent = BookingView & {
+  event: { name: string; venue: string; startsAt: Date };
+};
+
 type EventSeats = { id: number; seatsAvailable: number };
 
 export interface BookingRepository {
   book(input: ReserveSeats): Promise<BookingView>;
   addSeats(eventId: number, seats: number): Promise<EventSeats>;
+  listForUser(userId: number): Promise<BookingWithEvent[]>;
 }
 
 function toBookingView(booking: Booking): BookingView {
@@ -121,5 +126,24 @@ export class PrismaBookingRepository implements BookingRepository {
     });
     if (!current) throw new NotFoundError('Event not found');
     throw new ValidationError('Available seats exceed the supported amount');
+  }
+
+  async listForUser(userId: number) {
+    const bookings = await this.db.booking.findMany({
+      where: { userId },
+      orderBy: [{ bookedTime: 'desc' }, { id: 'desc' }],
+      include: {
+        event: { select: { name: true, venue: true, startTime: true } },
+      },
+    });
+
+    return bookings.map((booking) => ({
+      ...toBookingView(booking),
+      event: {
+        name: booking.event.name,
+        venue: booking.event.venue,
+        startsAt: booking.event.startTime,
+      },
+    }));
   }
 }

@@ -36,3 +36,9 @@ export function addEventSeats(service: BookingService): RequestHandler {
     response.json(await service.addSeats(eventId, seats));
   };
 }
+
+export function listMyBookings(service: BookingService): RequestHandler {
+  return async (request, response) => {
+    response.json(await service.listMine(authenticatedUserId(request)));
+  };
+}

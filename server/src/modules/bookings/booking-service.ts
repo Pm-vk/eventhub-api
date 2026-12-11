@@ -19,4 +19,14 @@ export class BookingService {
   addSeats(eventId: number, seats: number) {
     return this.repository.addSeats(eventId, seats);
   }
+
+  async listMine(userId: number) {
+    const now = this.clock.now();
+    const bookings = await this.repository.listForUser(userId);
+
+    return bookings.map((booking) => ({
+      ...booking,
+      canCancel: booking.status === 'CONFIRMED' && booking.event.startsAt > now,
+    }));
+  }
 }
