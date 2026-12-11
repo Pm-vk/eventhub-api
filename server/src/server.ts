@@ -1,6 +1,8 @@
-import process from 'node:process';
-import app from './app.js';
+import { PrismaClient } from '@prisma/client';
+import { createApp } from './app.js';
+import { loadConfig } from './common/config/env.js';
 
-const port = Number(process.env.PORT ?? '3000');
+const config = loadConfig();
+const db = new PrismaClient({ datasourceUrl: config.DATABASE_URL });
 
-app.listen(port);
+createApp(config, db).listen(config.PORT);
