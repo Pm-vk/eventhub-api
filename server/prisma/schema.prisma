@@ -1,0 +1,62 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  USER
+  ADMIN
+
+  @@map("user_role")
+}
+
+enum BookingStatus {
+  CONFIRMED
+  CANCELLED
+
+  @@map("booking_status")
+}
+
+model User {
+  id           Int       @id @default(autoincrement())
+  email        String    @unique
+  passwordHash String    @map("password_hash")
+  role         UserRole  @default(USER)
+  bookings     Booking[]
+
+  @@map("users")
+}
+
+model Event {
+  id             Int       @id @default(autoincrement())
+  code           String    @unique
+  name           String
+  venue          String
+  category       String
+  startTime      DateTime  @map("start_time") @db.Timestamptz(3)
+  priceInCents   Int       @map("price_in_cents")
+  seatsAvailable Int       @map("seats_available")
+  bookings       Booking[]
+
+  @@map("events")
+}
+
+model Booking {
+  id                Int           @id @default(autoincrement())
+  userId            Int           @map("user_id")
+  eventId           Int           @map("event_id")
+  tickets           Int
+  totalPriceInCents Int           @map("total_price_in_cents")
+  bookedTime        DateTime      @default(now()) @map("booked_time") @db.Timestamptz(3)
+  status            BookingStatus @default(CONFIRMED)
+  user              User          @relation(fields: [userId], references: [id], onDelete: Restrict)
+  event             Event         @relation(fields: [eventId], references: [id], onDelete: Restrict)
+
+  @@index([userId])
+  @@index([eventId])
+  @@map("bookings")
+}
