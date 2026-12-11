@@ -1,12 +1,9 @@
-import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
-import { createRequire } from 'node:module';
 import process from 'node:process';
 import { Pool, type PoolClient } from 'pg';
 import {
   afterAll,
   afterEach,
-  beforeAll,
   beforeEach,
   expect,
   test,
@@ -21,18 +18,6 @@ if (!connectionString) {
 
 const pool = new Pool({ connectionString });
 let db: PoolClient;
-
-beforeAll(() => {
-  const require = createRequire(import.meta.url);
-  execFileSync(
-    process.execPath,
-    [require.resolve('prisma/build/index.js'), 'migrate', 'deploy'],
-    {
-      env: { ...process.env, DATABASE_URL: connectionString },
-      stdio: 'inherit',
-    },
-  );
-}, 30_000);
 
 beforeEach(async () => {
   db = await pool.connect();
