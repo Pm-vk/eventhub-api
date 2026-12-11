@@ -18,3 +18,9 @@ export const eventInput = z.object({
 });
 
 export type EventDetails = z.output<typeof eventInput>;
+
+export const eventId = z
+  .string()
+  .regex(/^[1-9]\d*$/)
+  .transform(Number)
+  .pipe(z.int32().positive());

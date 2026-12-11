@@ -1,6 +1,6 @@
 import { json, Router } from 'express';
 import { requireRole } from '../../common/middleware/auth-middleware.js';
-import { createEvent } from './event-controller.js';
+import { createEvent, updateEvent } from './event-controller.js';
 import type { EventService } from './event-service.js';
 
 export function eventRoutes(service: EventService) {
@@ -9,6 +9,8 @@ export function eventRoutes(service: EventService) {
   const parseBody = json();
 
   router.post('/', admin, parseBody, createEvent(service));
+
+  router.put('/:id', admin, parseBody, updateEvent(service));
 
   return router;
 }

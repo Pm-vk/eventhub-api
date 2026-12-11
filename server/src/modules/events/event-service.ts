@@ -10,10 +10,18 @@ export class EventService {
   ) {}
 
   create(details: EventDetails) {
-    if (details.startsAt <= this.clock.now()) {
+    this.requireFutureStart(details.startsAt);
+    return this.repository.create(details);
+  }
+
+  update(id: number, details: EventDetails) {
+    this.requireFutureStart(details.startsAt);
+    return this.repository.update(id, details);
+  }
+
+  private requireFutureStart(startsAt: Date) {
+    if (startsAt <= this.clock.now()) {
       throw new ValidationError('Event start time must be in the future');
     }
-
-    return this.repository.create(details);
   }
 }

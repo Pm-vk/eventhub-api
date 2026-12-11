@@ -1,5 +1,8 @@
 import { Prisma, type Event, type PrismaClient } from '@prisma/client';
-import { ConflictError } from '../../common/errors/domain-errors.js';
+import {
+  ConflictError,
+  NotFoundError,
+} from '../../common/errors/domain-errors.js';
 import type { EventDetails } from './event-input.js';
 
 type EventView = Omit<EventDetails, 'category'> & {
@@ -9,6 +12,7 @@ type EventView = Omit<EventDetails, 'category'> & {
 
 export interface EventRepository {
   create(details: EventDetails): Promise<EventView>;
+  update(id: number, details: EventDetails): Promise<EventView>;
 }
 
 function toEventView(row: Event): EventView {
@@ -16,26 +20,44 @@ function toEventView(row: Event): EventView {
   return { ...fields, startsAt: startTime, priceCents: priceInCents };
 }
 
-export class PrismaEventRepository implements EventRepository {
-  constructor(private readonly db: PrismaClient) {}
+function toEventData(details: EventDetails) {
+  const { startsAt, priceCents, ...fields } = details;
+  return { ...fields, startTime: startsAt, priceInCents: priceCents };
+}
 
-  async create(details: EventDetails) {
-    const { startsAt, priceCents, ...fields } = details;
-    try {
-      const row = await this.db.event.create({
-        data: { ...fields, startTime: startsAt, priceInCents: priceCents },
-      });
-      return toEventView(row);
-    } catch (error) {
+async function writeEvent<T>(write: () => Promise<T>): Promise<T> {
+  try {
+    return await write();
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError) {
+      if (error.code === 'P2025') throw new NotFoundError('Event not found');
+
       if (
-        error instanceof Prisma.PrismaClientKnownRequestError &&
         error.code === 'P2002' &&
         Array.isArray(error.meta?.target) &&
         error.meta.target.includes('code')
       ) {
         throw new ConflictError('Event code is already in use');
       }
-      throw error;
     }
+    throw error;
+  }
+}
+
+export class PrismaEventRepository implements EventRepository {
+  constructor(private readonly db: PrismaClient) {}
+
+  async create(details: EventDetails) {
+    const row = await writeEvent(() =>
+      this.db.event.create({ data: toEventData(details) }),
+    );
+    return toEventView(row);
+  }
+
+  async update(id: number, details: EventDetails) {
+    const row = await writeEvent(() =>
+      this.db.event.update({ where: { id }, data: toEventData(details) }),
+    );
+    return toEventView(row);
   }
 }
