@@ -3,7 +3,10 @@ import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
 
-export const databaseUrlSchema = z.url({ protocol: /^postgres(?:ql)?$/, hostname: /./ });
+export const databaseUrlSchema = z.url({
+  protocol: /^postgres(?:ql)?$/,
+  hostname: /./,
+});
 
 const durationUnits = { s: 1, m: 60, h: 3600, d: 86400 } as const;
 const expiryInSeconds = z
@@ -18,11 +21,34 @@ const expiryInSeconds = z
   })
   .pipe(z.number().int().positive());
 
+const httpOrigin = z
+  .url({ protocol: /^https?$/ })
+  .pipe(
+    z
+      .string()
+      .refine(
+        (value) => new URL(value).origin === value,
+        'Expected an HTTP origin without a path',
+      ),
+  );
+
+const corsOrigins = z
+  .string()
+  .transform((value) =>
+    value
+      .split(',')
+      .map((origin) => origin.trim())
+      .filter(Boolean),
+  )
+  .pipe(z.array(httpOrigin))
+  .optional();
+
 const envSchema = z.object({
   PORT: z.coerce.number().int().min(1).max(65535),
   DATABASE_URL: databaseUrlSchema,
   JWT_SECRET: z.string().trim().min(32),
   JWT_EXPIRES_IN: expiryInSeconds,
+  CORS_ORIGINS: corsOrigins,
 });
 
 export type AppConfig = z.output<typeof envSchema>;
