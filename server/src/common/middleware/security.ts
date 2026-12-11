@@ -13,6 +13,7 @@ export function securityMiddleware(origins: readonly string[] = []) {
   });
   router.use(
     cors({
+      exposedHeaders: ['X-Request-Id'],
       origin: (origin, callback) =>
         callback(null, origin !== undefined && allowed.has(origin)),
     }),

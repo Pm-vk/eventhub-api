@@ -1,11 +1,13 @@
 import type { PrismaClient } from '@prisma/client';
 import express from 'express';
+import type { DestinationStream } from 'pino';
 import { systemClock, type Clock } from './common/clock/clock.js';
 import type { AppConfig } from './common/config/env.js';
 import { NotFoundError } from './common/errors/domain-errors.js';
 import { errorHandler } from './common/errors/error-handler.js';
 import { authenticate } from './common/middleware/auth-middleware.js';
 import { createRateLimits } from './common/middleware/rate-limits.js';
+import { requestLogger } from './common/middleware/request-logger.js';
 import { securityMiddleware } from './common/middleware/security.js';
 import { PrismaAuthRepository } from './modules/auth/auth-repository.js';
 import { authRoutes } from './modules/auth/auth-routes.js';
@@ -24,8 +26,10 @@ export function createApp(
   config: AppConfig,
   db: PrismaClient,
   clock: Clock = systemClock,
+  logDestination?: DestinationStream,
 ) {
   const app = express();
+  app.use(requestLogger(logDestination));
   app.use(securityMiddleware(config.CORS_ORIGINS));
 
   app.get('/health', (_request, response) => {
