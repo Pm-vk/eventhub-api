@@ -24,8 +24,11 @@ type ReserveSeats = {
   now: Date;
 };
 
+type EventSeats = { id: number; seatsAvailable: number };
+
 export interface BookingRepository {
   book(input: ReserveSeats): Promise<BookingView>;
+  addSeats(eventId: number, seats: number): Promise<EventSeats>;
 }
 
 function toBookingView(booking: Booking): BookingView {
@@ -100,5 +103,23 @@ export class PrismaBookingRepository implements BookingRepository {
       }
       throw error;
     }
+  }
+
+  async addSeats(eventId: number, seats: number) {
+    const [event] = await this.db.$queryRaw<EventSeats[]>`
+      UPDATE events
+      SET seats_available = seats_available + ${seats}::integer
+      WHERE id = ${eventId}::integer
+        AND seats_available <= ${MAX_DATABASE_INT - seats}::integer
+      RETURNING id, seats_available AS "seatsAvailable"
+    `;
+    if (event) return event;
+
+    const current = await this.db.event.findUnique({
+      where: { id: eventId },
+      select: { id: true },
+    });
+    if (!current) throw new NotFoundError('Event not found');
+    throw new ValidationError('Available seats exceed the supported amount');
   }
 }

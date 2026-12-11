@@ -4,7 +4,7 @@ import {
   UnauthorizedError,
   ValidationError,
 } from '../../common/errors/domain-errors.js';
-import { bookingInput, resourceId } from './booking-input.js';
+import { addSeatsInput, bookingInput, resourceId } from './booking-input.js';
 import type { BookingService } from './booking-service.js';
 
 function parse<T>(schema: z.ZodType<T>, input: unknown): T {
@@ -26,5 +26,13 @@ export function bookEvent(service: BookingService): RequestHandler {
     const { tickets } = parse(bookingInput, request.body);
     const booking = await service.book(eventId, userId, tickets);
     response.status(201).json(booking);
+  };
+}
+
+export function addEventSeats(service: BookingService): RequestHandler {
+  return async (request, response) => {
+    const eventId = parse(resourceId, request.params.id);
+    const { seats } = parse(addSeatsInput, request.body);
+    response.json(await service.addSeats(eventId, seats));
   };
 }

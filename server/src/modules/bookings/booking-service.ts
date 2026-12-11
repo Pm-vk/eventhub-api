@@ -15,4 +15,8 @@ export class BookingService {
       now: this.clock.now(),
     });
   }
+
+  addSeats(eventId: number, seats: number) {
+    return this.repository.addSeats(eventId, seats);
+  }
 }

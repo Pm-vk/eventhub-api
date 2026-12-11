@@ -11,3 +11,9 @@ export const bookingInput = z.object({
     .int32({ error: 'tickets must be an integer within the supported range' })
     .positive({ error: 'tickets must be at least 1' }),
 });
+
+export const addSeatsInput = z.object({
+  seats: z
+    .int32({ error: 'seats must be an integer within the supported range' })
+    .positive({ error: 'seats must be at least 1' }),
+});
