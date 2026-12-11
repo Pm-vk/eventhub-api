@@ -11,8 +11,8 @@
     "build": "tsc -p tsconfig.json",
     "lint": "eslint .",
     "format": "prettier --write .",
-    "test": "vitest run",
-    "test:coverage": "vitest run --coverage"
+    "test": "node --env-file-if-exists=.env.test ./node_modules/vitest/vitest.mjs run",
+    "test:coverage": "node --env-file-if-exists=.env.test ./node_modules/vitest/vitest.mjs run --coverage"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.0",

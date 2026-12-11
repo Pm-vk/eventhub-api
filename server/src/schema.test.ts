@@ -1,17 +1,38 @@
+import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
+import { createRequire } from 'node:module';
 import process from 'node:process';
 import { Pool, type PoolClient } from 'pg';
-import { afterAll, afterEach, beforeEach, expect, test } from 'vitest';
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  beforeEach,
+  expect,
+  test,
+} from 'vitest';
 
 const connectionString = process.env.TEST_DATABASE_URL;
 if (!connectionString) {
   throw new Error(
-    'Set TEST_DATABASE_URL to the disposable PostgreSQL test database.',
+    'Set TEST_DATABASE_URL or copy .env.test.example to .env.test.',
   );
 }
 
 const pool = new Pool({ connectionString });
 let db: PoolClient;
+
+beforeAll(() => {
+  const require = createRequire(import.meta.url);
+  execFileSync(
+    process.execPath,
+    [require.resolve('prisma/build/index.js'), 'migrate', 'deploy'],
+    {
+      env: { ...process.env, DATABASE_URL: connectionString },
+      stdio: 'inherit',
+    },
+  );
+}, 30_000);
 
 beforeEach(async () => {
   db = await pool.connect();
@@ -48,12 +69,13 @@ async function insertEvent(code: string = randomUUID(), seatsAvailable = 1) {
   return rows[0].id;
 }
 
-function insertBooking(userId: number, eventId: number, tickets: number) {
-  return db.query(
+async function insertBooking(userId: number, eventId: number, tickets: number) {
+  const { rows } = await db.query<{ id: number }>(
     `INSERT INTO bookings (user_id, event_id, tickets, total_price_in_cents)
-     VALUES ($1, $2, $3, 2500)`,
+     VALUES ($1, $2, $3, 2500) RETURNING id`,
     [userId, eventId, tickets],
   );
+  return rows[0].id;
 }
 
 test('rejects duplicate email addresses', async () => {
@@ -109,4 +131,47 @@ test('rejects deleting an event that has a booking', async () => {
     code: '23503',
     constraint: 'bookings_event_id_fkey',
   });
+});
+
+test('rejects a negative event price', async () => {
+  const eventId = await insertEvent();
+
+  await expect(
+    db.query('UPDATE events SET price_cents = -1 WHERE id = $1', [eventId]),
+  ).rejects.toMatchObject({
+    code: '23514',
+    constraint: 'events_price_cents_nonnegative',
+  });
+});
+
+test('rejects a negative booking total', async () => {
+  const userId = await insertUser();
+  const eventId = await insertEvent();
+  const bookingId = await insertBooking(userId, eventId, 1);
+
+  await expect(
+    db.query('UPDATE bookings SET total_price_cents = -1 WHERE id = $1', [
+      bookingId,
+    ]),
+  ).rejects.toMatchObject({
+    code: '23514',
+    constraint: 'bookings_total_price_cents_nonnegative',
+  });
+});
+
+test.each([
+  ['events', 'starts_at'],
+  ['events', 'category'],
+  ['bookings', 'user_id'],
+  ['bookings', 'event_id'],
+])('has a B-tree index on %s(%s)', async (table, column) => {
+  const { rows } = await db.query<{ indexdef: string }>(
+    `SELECT indexdef FROM pg_indexes
+     WHERE schemaname = current_schema() AND tablename = $1`,
+    [table],
+  );
+
+  expect(rows.map(({ indexdef }) => indexdef.split(' USING ')[1])).toContain(
+    `btree (${column})`,
+  );
 });
