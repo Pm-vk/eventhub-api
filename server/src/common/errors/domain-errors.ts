@@ -39,4 +39,10 @@ export class ConflictError extends DomainError {
   }
 }
 
+export class RateLimitError extends DomainError {
+  constructor() {
+    super('RATE_LIMITED', 429, 'Too many requests. Try again later.');
+  }
+}
+
 export { DomainError };

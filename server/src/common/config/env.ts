@@ -43,13 +43,38 @@ const corsOrigins = z
   .pipe(z.array(httpOrigin))
   .optional();
 
-const envSchema = z.object({
-  PORT: z.coerce.number().int().min(1).max(65535),
-  DATABASE_URL: databaseUrlSchema,
-  JWT_SECRET: z.string().trim().min(32),
-  JWT_EXPIRES_IN: expiryInSeconds,
-  CORS_ORIGINS: corsOrigins,
-});
+export const rateLimitDefaults = {
+  windowMs: 900_000,
+  authMax: 10,
+  globalMax: 300,
+};
+const rateLimitSetting = z.coerce
+  .number()
+  .int()
+  .min(1)
+  .max(2_147_483_647)
+  .optional();
+
+const envSchema = z
+  .object({
+    PORT: z.coerce.number().int().min(1).max(65535),
+    DATABASE_URL: databaseUrlSchema,
+    JWT_SECRET: z.string().trim().min(32),
+    JWT_EXPIRES_IN: expiryInSeconds,
+    CORS_ORIGINS: corsOrigins,
+    RATE_LIMIT_WINDOW_MS: rateLimitSetting,
+    AUTH_RATE_LIMIT_MAX: rateLimitSetting,
+    GLOBAL_RATE_LIMIT_MAX: rateLimitSetting,
+  })
+  .refine(
+    (env) =>
+      (env.GLOBAL_RATE_LIMIT_MAX ?? rateLimitDefaults.globalMax) >
+      (env.AUTH_RATE_LIMIT_MAX ?? rateLimitDefaults.authMax),
+    {
+      path: ['GLOBAL_RATE_LIMIT_MAX'],
+      message: 'Must exceed the auth rate limit',
+    },
+  );
 
 export type AppConfig = z.output<typeof envSchema>;
 
