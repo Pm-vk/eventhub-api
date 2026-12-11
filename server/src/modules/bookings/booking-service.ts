@@ -29,4 +29,8 @@ export class BookingService {
       canCancel: booking.status === 'CONFIRMED' && booking.event.startsAt > now,
     }));
   }
+
+  cancel(bookingId: number, userId: number) {
+    return this.repository.cancel(bookingId, userId, this.clock.now());
+  }
 }

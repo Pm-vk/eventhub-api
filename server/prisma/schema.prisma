@@ -53,6 +53,7 @@ model Booking {
   eventId           Int           @map("event_id")
   tickets           Int
   totalPriceInCents Int           @map("total_price_cents")
+  cancelledAt       DateTime?     @map("cancelled_at") @db.Timestamptz(3)
   bookedTime        DateTime      @default(now()) @map("booked_time") @db.Timestamptz(3)
   status            BookingStatus @default(CONFIRMED)
   user              User          @relation(fields: [userId], references: [id], onDelete: Restrict)

@@ -42,3 +42,11 @@ export function listMyBookings(service: BookingService): RequestHandler {
     response.json(await service.listMine(authenticatedUserId(request)));
   };
 }
+
+export function cancelBooking(service: BookingService): RequestHandler {
+  return async (request, response) => {
+    const userId = authenticatedUserId(request);
+    const bookingId = parse(resourceId, request.params.id);
+    response.json(await service.cancel(bookingId, userId));
+  };
+}

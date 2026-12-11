@@ -1,5 +1,7 @@
 import { Prisma, type Booking, type PrismaClient } from '@prisma/client';
 import {
+  ConflictError,
+  ForbiddenError,
   NotFoundError,
   UnauthorizedError,
   ValidationError,
@@ -24,6 +26,8 @@ type ReserveSeats = {
   now: Date;
 };
 
+type CancelledBookingView = BookingView & { cancelledAt: Date };
+
 type BookingWithEvent = BookingView & {
   event: { name: string; venue: string; startsAt: Date };
 };
@@ -34,6 +38,11 @@ export interface BookingRepository {
   book(input: ReserveSeats): Promise<BookingView>;
   addSeats(eventId: number, seats: number): Promise<EventSeats>;
   listForUser(userId: number): Promise<BookingWithEvent[]>;
+  cancel(
+    bookingId: number,
+    userId: number,
+    now: Date,
+  ): Promise<CancelledBookingView>;
 }
 
 function toBookingView(booking: Booking): BookingView {
@@ -46,6 +55,37 @@ function toBookingView(booking: Booking): BookingView {
     bookedAt: booking.bookedTime,
     status: booking.status,
   };
+}
+
+async function incrementAvailableSeats(
+  db: Prisma.TransactionClient,
+  eventId: number,
+  seats: number,
+  beforeStart?: Date,
+) {
+  const cutoff =
+    beforeStart === undefined
+      ? Prisma.empty
+      : Prisma.sql`AND starts_at > ${beforeStart}::timestamptz`;
+  const [event] = await db.$queryRaw<EventSeats[]>`
+    UPDATE events
+    SET seats_available = seats_available + ${seats}::integer
+    WHERE id = ${eventId}::integer
+      AND seats_available <= ${MAX_DATABASE_INT - seats}::integer
+      ${cutoff}
+    RETURNING id, seats_available AS "seatsAvailable"
+  `;
+  if (event) return event;
+
+  const current = await db.event.findUnique({
+    where: { id: eventId },
+    select: { startTime: true },
+  });
+  if (!current) throw new NotFoundError('Event not found');
+  if (beforeStart !== undefined && current.startTime <= beforeStart) {
+    throw new ValidationError('Event has already started');
+  }
+  throw new ValidationError('Available seats exceed the supported amount');
 }
 
 export class PrismaBookingRepository implements BookingRepository {
@@ -110,22 +150,8 @@ export class PrismaBookingRepository implements BookingRepository {
     }
   }
 
-  async addSeats(eventId: number, seats: number) {
-    const [event] = await this.db.$queryRaw<EventSeats[]>`
-      UPDATE events
-      SET seats_available = seats_available + ${seats}::integer
-      WHERE id = ${eventId}::integer
-        AND seats_available <= ${MAX_DATABASE_INT - seats}::integer
-      RETURNING id, seats_available AS "seatsAvailable"
-    `;
-    if (event) return event;
-
-    const current = await this.db.event.findUnique({
-      where: { id: eventId },
-      select: { id: true },
-    });
-    if (!current) throw new NotFoundError('Event not found');
-    throw new ValidationError('Available seats exceed the supported amount');
+  addSeats(eventId: number, seats: number) {
+    return incrementAvailableSeats(this.db, eventId, seats);
   }
 
   async listForUser(userId: number) {
@@ -145,5 +171,37 @@ export class PrismaBookingRepository implements BookingRepository {
         startsAt: booking.event.startTime,
       },
     }));
+  }
+
+  async cancel(bookingId: number, userId: number, now: Date) {
+    return this.db.$transaction(
+      async (tx) => {
+        const [booking] = await tx.booking.updateManyAndReturn({
+          where: { id: bookingId, userId, status: 'CONFIRMED' },
+          data: { status: 'CANCELLED', cancelledAt: now },
+        });
+
+        if (!booking) {
+          const current = await tx.booking.findUnique({
+            where: { id: bookingId },
+            select: { userId: true },
+          });
+          if (!current) throw new NotFoundError('Booking not found');
+          if (current.userId !== userId) {
+            throw new ForbiddenError('Only the booking owner can cancel it');
+          }
+          throw new ConflictError('Booking is already cancelled');
+        }
+
+        await incrementAvailableSeats(
+          tx,
+          booking.eventId,
+          booking.tickets,
+          now,
+        );
+        return { ...toBookingView(booking), cancelledAt: now };
+      },
+      { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted },
+    );
   }
 }
