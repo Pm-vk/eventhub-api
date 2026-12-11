@@ -19,6 +19,10 @@ export class EventService {
     return this.repository.update(id, details);
   }
 
+  delete(id: number) {
+    return this.repository.delete(id);
+  }
+
   private requireFutureStart(startsAt: Date) {
     if (startsAt <= this.clock.now()) {
       throw new ValidationError('Event start time must be in the future');

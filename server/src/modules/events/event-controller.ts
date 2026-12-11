@@ -25,3 +25,10 @@ export function updateEvent(service: EventService): RequestHandler {
     response.json(event);
   };
 }
+
+export function deleteEvent(service: EventService): RequestHandler {
+  return async (request, response) => {
+    await service.delete(parse(eventId, request.params.id));
+    response.status(204).end();
+  };
+}
