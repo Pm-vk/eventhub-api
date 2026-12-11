@@ -4,6 +4,7 @@ import {
   createEvent,
   deleteEvent,
   listEvents,
+  searchEvents,
   updateEvent,
 } from './event-controller.js';
 import type { EventService } from './event-service.js';
@@ -14,6 +15,7 @@ export function eventRoutes(service: EventService) {
   const parseBody = json();
 
   router.get('/', listEvents(service));
+  router.get('/search', searchEvents(service));
   router.post('/', admin, parseBody, createEvent(service));
 
   router.put('/:id', admin, parseBody, updateEvent(service));

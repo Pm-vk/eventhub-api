@@ -1,6 +1,6 @@
 import type { Clock } from '../../common/clock/clock.js';
 import { ValidationError } from '../../common/errors/domain-errors.js';
-import type { EventDetails, Pagination } from './event-input.js';
+import type { EventDetails, EventSearch } from './event-input.js';
 import type { EventRepository } from './event-repository.js';
 
 export class EventService {
@@ -23,7 +23,7 @@ export class EventService {
     return this.repository.delete(id);
   }
 
-  list(query: Pagination) {
+  list(query: EventSearch) {
     return this.repository.list({ ...query, startsAfter: this.clock.now() });
   }
 

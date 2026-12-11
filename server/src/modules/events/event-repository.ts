@@ -3,20 +3,21 @@ import {
   ConflictError,
   NotFoundError,
 } from '../../common/errors/domain-errors.js';
-import type { EventDetails, Pagination } from './event-input.js';
+import type { EventDetails, EventSearch, Pagination } from './event-input.js';
 
 type EventView = Omit<EventDetails, 'category'> & {
   id: number;
   category: string;
 };
 
+type EventQuery = EventSearch & { startsAfter: Date };
 type EventPage = Pagination & { items: EventView[]; total: number };
 
 export interface EventRepository {
   create(details: EventDetails): Promise<EventView>;
   update(id: number, details: EventDetails): Promise<EventView>;
   delete(id: number): Promise<void>;
-  list(query: Pagination & { startsAfter: Date }): Promise<EventPage>;
+  list(query: EventQuery): Promise<EventPage>;
 }
 
 function toEventView(row: Event): EventView {
@@ -54,6 +55,12 @@ async function writeEvent<T>(write: () => Promise<T>): Promise<T> {
   }
 }
 
+function partialText(value?: string): Prisma.StringFilter | undefined {
+  if (value === undefined) return undefined;
+
+  return { contains: value.replace(/[\\%_]/g, '\\$&'), mode: 'insensitive' };
+}
+
 export class PrismaEventRepository implements EventRepository {
   constructor(private readonly db: PrismaClient) {}
 
@@ -79,8 +86,21 @@ export class PrismaEventRepository implements EventRepository {
     startsAfter,
     page,
     pageSize,
-  }: Pagination & { startsAfter: Date }) {
-    const where = { startTime: { gt: startsAfter } };
+    name,
+    venue,
+    category,
+    from,
+    to,
+    minPrice,
+    maxPrice,
+  }: EventQuery) {
+    const where: Prisma.EventWhereInput = {
+      startTime: { gt: startsAfter, gte: from, lte: to },
+      name: partialText(name),
+      venue: partialText(venue),
+      category,
+      priceInCents: { gte: minPrice, lte: maxPrice },
+    };
     const [rows, total] = await this.db.$transaction(
       [
         this.db.event.findMany({

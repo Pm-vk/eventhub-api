@@ -38,3 +38,41 @@ export const paginationInput = z
   });
 
 export type Pagination = z.output<typeof paginationInput>;
+
+const calendarDate = z.iso.date();
+const fromDate = z.union([
+  dateTime,
+  calendarDate.transform((value) => new Date(`${value}T00:00:00.000Z`)),
+]);
+const toDate = z.union([
+  dateTime,
+  calendarDate.transform((value) => new Date(`${value}T23:59:59.999Z`)),
+]);
+
+export const searchInput = paginationInput
+  .safeExtend({
+    name: nonemptyText.optional(),
+    venue: nonemptyText.optional(),
+    category: category.optional(),
+    from: fromDate.optional(),
+    to: toDate.optional(),
+    minPrice: queryInteger.pipe(cents).optional(),
+    maxPrice: queryInteger.pipe(cents).optional(),
+  })
+  .refine(
+    ({ from, to }) => from === undefined || to === undefined || from <= to,
+    {
+      message: 'from must be on or before to',
+      path: ['from'],
+    },
+  )
+  .refine(
+    ({ minPrice, maxPrice }) =>
+      minPrice === undefined || maxPrice === undefined || minPrice <= maxPrice,
+    {
+      message: 'minPrice must be less than or equal to maxPrice',
+      path: ['minPrice'],
+    },
+  );
+
+export type EventSearch = z.output<typeof searchInput>;
