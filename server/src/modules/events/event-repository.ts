@@ -3,17 +3,20 @@ import {
   ConflictError,
   NotFoundError,
 } from '../../common/errors/domain-errors.js';
-import type { EventDetails } from './event-input.js';
+import type { EventDetails, Pagination } from './event-input.js';
 
 type EventView = Omit<EventDetails, 'category'> & {
   id: number;
   category: string;
 };
 
+type EventPage = Pagination & { items: EventView[]; total: number };
+
 export interface EventRepository {
   create(details: EventDetails): Promise<EventView>;
   update(id: number, details: EventDetails): Promise<EventView>;
   delete(id: number): Promise<void>;
+  list(query: Pagination & { startsAfter: Date }): Promise<EventPage>;
 }
 
 function toEventView(row: Event): EventView {
@@ -70,5 +73,26 @@ export class PrismaEventRepository implements EventRepository {
 
   async delete(id: number) {
     await writeEvent(() => this.db.event.delete({ where: { id } }));
+  }
+
+  async list({
+    startsAfter,
+    page,
+    pageSize,
+  }: Pagination & { startsAfter: Date }) {
+    const where = { startTime: { gt: startsAfter } };
+    const [rows, total] = await this.db.$transaction(
+      [
+        this.db.event.findMany({
+          where,
+          orderBy: [{ startTime: 'asc' }, { id: 'asc' }],
+          skip: (page - 1) * pageSize,
+          take: pageSize,
+        }),
+        this.db.event.count({ where }),
+      ],
+      { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead },
+    );
+    return { items: rows.map(toEventView), total, page, pageSize };
   }
 }

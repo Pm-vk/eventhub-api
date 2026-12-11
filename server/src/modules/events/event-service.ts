@@ -1,6 +1,6 @@
 import type { Clock } from '../../common/clock/clock.js';
 import { ValidationError } from '../../common/errors/domain-errors.js';
-import type { EventDetails } from './event-input.js';
+import type { EventDetails, Pagination } from './event-input.js';
 import type { EventRepository } from './event-repository.js';
 
 export class EventService {
@@ -21,6 +21,10 @@ export class EventService {
 
   delete(id: number) {
     return this.repository.delete(id);
+  }
+
+  list(query: Pagination) {
+    return this.repository.list({ ...query, startsAfter: this.clock.now() });
   }
 
   private requireFutureStart(startsAt: Date) {
