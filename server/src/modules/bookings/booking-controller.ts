@@ -1,0 +1,30 @@
+import type { Request, RequestHandler } from 'express';
+import type { z } from 'zod';
+import {
+  UnauthorizedError,
+  ValidationError,
+} from '../../common/errors/domain-errors.js';
+import { bookingInput, resourceId } from './booking-input.js';
+import type { BookingService } from './booking-service.js';
+
+function parse<T>(schema: z.ZodType<T>, input: unknown): T {
+  const result = schema.safeParse(input);
+  if (!result.success)
+    throw new ValidationError(result.error.issues[0].message);
+  return result.data;
+}
+
+function authenticatedUserId(request: Request) {
+  if (!request.user) throw new UnauthorizedError();
+  return request.user.id;
+}
+
+export function bookEvent(service: BookingService): RequestHandler {
+  return async (request, response) => {
+    const userId = authenticatedUserId(request);
+    const eventId = parse(resourceId, request.params.id);
+    const { tickets } = parse(bookingInput, request.body);
+    const booking = await service.book(eventId, userId, tickets);
+    response.status(201).json(booking);
+  };
+}
