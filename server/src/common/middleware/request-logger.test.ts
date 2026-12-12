@@ -28,7 +28,7 @@ test('assigns and exposes a fresh request id for each response', async () => {
 
 test('logs a structured completion record without request credentials', async () => {
   const lines: string[] = [];
-  const app = createApp(config, db, undefined, {
+  const app = createApp({ ...config, TRUST_PROXY: 1 }, db, undefined, {
     write(line: string) {
       lines.push(line);
     },
@@ -36,6 +36,7 @@ test('logs a structured completion record without request credentials', async ()
 
   const response = await request(app)
     .post('/api/auth/login?token=query-secret')
+    .set('X-Forwarded-For', '203.0.113.5, 198.51.100.10')
     .set('Authorization', 'Bearer bearer-secret')
     .set('Cookie', 'session=cookie-secret')
     .send({ email: 'invalid-email', password: 'body-secret' });
@@ -46,6 +47,7 @@ test('logs a structured completion record without request credentials', async ()
     req: {
       id: response.headers['x-request-id'],
       method: 'POST',
+      ip: '198.51.100.10',
       path: '/api/auth/login',
     },
     res: { statusCode: 400 },

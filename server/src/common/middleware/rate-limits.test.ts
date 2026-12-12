@@ -41,3 +41,26 @@ test('the looser global quota counts requests across routes and leaves liveness 
   expect(blocked.body.error.code).toBe('RATE_LIMITED');
   expect((await client.get('/health')).status).toBe(200);
 });
+
+test.each([
+  { hops: 1, otherClientStatus: 400 },
+  { hops: 0, otherClientStatus: 429 },
+])(
+  'scopes the IP quota with TRUST_PROXY=$hops',
+  async ({ hops, otherClientStatus }) => {
+    const config = { ...limited, TRUST_PROXY: hops };
+    const client = request(createApp(config, db));
+    const login = (forwardedFor: string) =>
+      client
+        .post('/api/auth/login')
+        .set('X-Forwarded-For', forwardedFor)
+        .send({});
+
+    expect((await login('203.0.113.1, 198.51.100.10')).status).toBe(400);
+    expect((await login('203.0.113.2, 198.51.100.10')).status).toBe(400);
+    expect((await login('203.0.113.3, 198.51.100.10')).status).toBe(429);
+    expect((await login('203.0.113.3, 198.51.100.20')).status).toBe(
+      otherClientStatus,
+    );
+  },
+);
