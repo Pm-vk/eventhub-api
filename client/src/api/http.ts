@@ -1,6 +1,6 @@
+import { apiOrigin } from './api-origin';
 import { getSession, signOut } from './session';
 
-const baseUrl = (import.meta.env.VITE_API_URL || 'http://localhost:3000').replace(/\/$/, '');
 
 export class ApiError extends Error {
   constructor(readonly status: number, readonly code: string, message: string) {
@@ -32,6 +32,7 @@ export async function apiRequest<T>(
   path: string,
   { method = 'GET', body, auth = true, signal }: RequestOptions = {},
 ): Promise<T> {
+  const baseUrl = apiOrigin(import.meta.env.VITE_API_URL);
   const token = auth ? getSession()?.token : undefined;
   const headers = new Headers({ Accept: 'application/json' });
   if (token) headers.set('Authorization', `Bearer ${token}`);
