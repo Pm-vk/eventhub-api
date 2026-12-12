@@ -1,0 +1,16 @@
+services:
+  api:
+    profiles: [api]
+    build:
+      context: ./server
+    environment:
+      PORT: '10000'
+      DATABASE_URL: postgresql://eventhub_dev:dev_postgres_placeholder@postgres-dev:5432/eventhub_dev
+      JWT_SECRET: "${JWT_SECRET:?Set a local JWT signing key of at least 32 characters}"
+      JWT_EXPIRES_IN: '1h'
+      CORS_ORIGINS: "${CORS_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173}"
+    ports:
+      - '127.0.0.1:4301:10000'
+    depends_on:
+      postgres-dev:
+        condition: service_healthy
