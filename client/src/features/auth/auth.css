@@ -1,0 +1,30 @@
+.auth-screen {
+  min-height: 100dvh;
+  background: #fff;
+}
+.auth-side {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(3rem, 9vh, 8rem);
+  padding: clamp(1.4rem, 5vw, 4rem);
+}
+.auth-form {
+  width: min(100%, 25rem);
+  margin-inline: auto;
+}
+.auth-image {
+  background:
+    linear-gradient(140deg, #11183c38, #17234e32),
+    #222852 url('../../assets/live-stage.webp') center / cover no-repeat;
+}
+@media (min-width: 820px) {
+  .auth-screen {
+    display: grid;
+    grid-template-columns: minmax(26rem, 0.88fr) 1.12fr;
+  }
+  .auth-image {
+    min-height: calc(100dvh - 2rem);
+    margin: 1rem 1rem 1rem 0;
+    border-radius: 1.35rem;
+  }
+}

@@ -1,0 +1,17 @@
+.event-dialog {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(100% - 2rem, 32rem);
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--color-line);
+  border-radius: 1rem;
+  color: var(--color-ink);
+  background: #fff;
+  box-shadow: 0 1.5rem 6rem #111b4854;
+}
+.event-dialog::backdrop {
+  background: #111831a3;
+}

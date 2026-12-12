@@ -1,0 +1,191 @@
+.events-page {
+  padding-block: clamp(1rem, 2.7vw, 2.5rem) 4rem;
+}
+.events-hero {
+  min-height: clamp(16rem, 25vw, 22rem);
+  display: flex;
+  align-items: center;
+  border-radius: 1.3rem;
+  overflow: hidden;
+  color: white;
+  background:
+    linear-gradient(90deg, #121a38 8%, #151d419e 66%, #1c28604d),
+    #192043 url('../../assets/live-stage.webp') 50% 54% / cover no-repeat;
+}
+.hero-copy {
+  padding: clamp(1.5rem, 5vw, 4rem);
+  max-width: 34rem;
+}
+.hero-copy h1 {
+  font-size: clamp(2.75rem, 6vw, 4.75rem);
+  letter-spacing: -0.065em;
+  line-height: 0.99;
+}
+.hero-copy p {
+  margin-top: 1.25rem;
+  max-width: 25rem;
+  color: #e8eaff;
+  font-size: 0.94rem;
+  line-height: 1.65;
+}
+.event-filters {
+  margin-top: 1.1rem;
+  padding: clamp(0.9rem, 2vw, 1.25rem);
+  box-shadow: 0 3px 18px #1c255606;
+}
+.filter-main,
+.filter-extra {
+  display: grid;
+  gap: 0.85rem;
+}
+.filter-main {
+  align-items: end;
+}
+.filter-details {
+  margin-top: 0.95rem;
+}
+.filter-details summary {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: fit-content;
+  cursor: pointer;
+  color: var(--color-accent-hover);
+  font-size: 0.82rem;
+  font-weight: 800;
+}
+.filter-details summary::-webkit-details-marker {
+  display: none;
+}
+.filter-extra {
+  margin-top: 0.8rem;
+}
+.events-results {
+  margin-top: clamp(1.7rem, 3vw, 2.7rem);
+}
+.event-grid {
+  display: grid;
+  gap: 1rem;
+}
+.event-card {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.event-art {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 7rem;
+  color: #443db9;
+  background: radial-gradient(circle at 60% 40%, #f7f6ff, #e7e8fc);
+}
+.event-art::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  opacity: 0.42;
+  background: repeating-radial-gradient(
+    circle at 75% 90%,
+    transparent 0 18px,
+    #9189fd31 19px 20px
+  );
+}
+.event-art .badge {
+  position: absolute;
+  top: 0.75rem;
+  left: 0.75rem;
+  z-index: 1;
+  background: #fff;
+}
+.event-art-icon {
+  z-index: 1;
+}
+.event-art--concert {
+  background:
+    linear-gradient(115deg, #161a60db, #34399d41),
+    #262c74 url('../../assets/live-stage.webp') center 54% / cover;
+  color: #fff;
+}
+.event-art--conference {
+  background: linear-gradient(135deg, #e5e9ff, #f4f6ff);
+  color: #3942a3;
+}
+.event-art--sports {
+  background: linear-gradient(160deg, #f1f5ff, #dce4ff);
+  color: #313ca2;
+}
+.event-art--theatre {
+  background: linear-gradient(110deg, #e7e0ff, #f6efff);
+  color: #563592;
+}
+.event-card-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 1.05rem;
+}
+.event-meta {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  font-size: 0.81rem;
+  color: var(--color-muted);
+  overflow-wrap: anywhere;
+}
+.event-meta svg {
+  margin-top: 0.08rem;
+  flex-shrink: 0;
+}
+.event-card-footer {
+  margin-top: auto;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--color-line);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+}
+@media (min-width: 540px) {
+  .event-grid,
+  .filter-extra {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .filter-main {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (min-width: 850px) {
+  .event-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .filter-main {
+    grid-template-columns: 1.35fr 1.1fr 0.85fr auto;
+  }
+  .filter-extra {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .event-art {
+    min-height: 8rem;
+  }
+}
+
+@media (max-width: 539px) {
+  .events-hero {
+    min-height: 13rem;
+  }
+  .hero-copy h1 {
+    font-size: clamp(2.2rem, 10vw, 3rem);
+  }
+  .hero-copy p {
+    margin-top: 0.9rem;
+  }
+  .filter-main {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .filter-main > :first-child,
+  .filter-main > button {
+    grid-column: 1 / -1;
+  }
+}
