@@ -30,6 +30,7 @@ export function createApp(
   logDestination?: DestinationStream,
 ) {
   const app = express();
+  app.set('trust proxy', config.TRUST_PROXY ?? 0);
   app.use(requestLogger(logDestination));
   app.use(securityMiddleware(config.CORS_ORIGINS));
 

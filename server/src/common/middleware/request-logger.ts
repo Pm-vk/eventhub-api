@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
-import type { IncomingMessage, ServerResponse } from 'node:http';
+import type { ServerResponse } from 'node:http';
 import process from 'node:process';
+import type { Request } from 'express';
 import { pino, type DestinationStream } from 'pino';
 import { pinoHttp } from 'pino-http';
 
@@ -30,9 +31,10 @@ export function requestLogger(destination?: DestinationStream) {
     },
     wrapSerializers: false,
     serializers: {
-      req: (request: IncomingMessage) => ({
+      req: (request: Request) => ({
         id: request.id,
         method: request.method,
+        ip: request.ip,
         path: request.url?.split('?', 1)[0],
       }),
       res: (response: ServerResponse) => ({ statusCode: response.statusCode }),

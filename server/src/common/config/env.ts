@@ -62,6 +62,12 @@ const envSchema = z
     JWT_SECRET: z.string().trim().min(32),
     JWT_EXPIRES_IN: expiryInSeconds,
     CORS_ORIGINS: corsOrigins,
+    TRUST_PROXY: z
+      .string()
+      .regex(/^\d+$/)
+      .transform(Number)
+      .pipe(z.int32().nonnegative())
+      .optional(),
     RATE_LIMIT_WINDOW_MS: rateLimitSetting,
     AUTH_RATE_LIMIT_MAX: rateLimitSetting,
     GLOBAL_RATE_LIMIT_MAX: rateLimitSetting,

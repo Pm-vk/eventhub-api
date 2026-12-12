@@ -9,6 +9,7 @@ Use the order column below. In Render, put API secrets in the **Environment** pa
 | 1 | `PORT` | API | No | Render sets it for web services. The image defaults to `10000`. | Zod coerces an integer from 1 to 65535. | `10000` |
 | 1 | `NODE_ENV` | API | No | Blueprint and image defaults | Set `production`. This variable is outside the Zod schema. The logger treats `test` specially, and local development uses `development`. | `production` |
 | 1 | `JWT_EXPIRES_IN` | API | No | Blueprint default or your choice | Positive whole seconds, or a positive integer followed by `s`, `m`, `h`, or `d`. It must convert to a safe positive integer in seconds. | `1h` |
+| 1 | `TRUST_PROXY` | API | No | Blueprint sets one trusted hop | Nonnegative 32-bit integer hop count. The app defaults to zero, which ignores forwarded client IPs. Match the count to your verified ingress path. | `1` |
 | 1 | `RATE_LIMIT_WINDOW_MS` | API | No | Blueprint default or your choice | Optional integer from 1 to 2147483647. The app defaults to 900000 ms. | `900000` |
 | 1 | `AUTH_RATE_LIMIT_MAX` | API | No | Blueprint default or your choice | Optional integer from 1 to 2147483647. The app defaults to 10. | `10` |
 | 1 | `GLOBAL_RATE_LIMIT_MAX` | API | No | Blueprint default or your choice | Optional integer from 1 to 2147483647, strictly greater than the effective auth limit. The app defaults to 300. | `300` |
